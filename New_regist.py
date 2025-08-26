@@ -5,37 +5,36 @@ from webdriver_manager.chrome import ChromeDriverManager
 from selenium.webdriver.chrome.options import Options
 import time
 
+"""Вспомогательные функции для работы данного проекта"""
 
-# Функция для загрузки счетчика из файла
-def load_counter():
+#Функция загрузки счетчика почты из файла
+def email_count_load():
     try:
-        with open('email_counter.txt', 'r') as f:
+        with open('new_email_count.txt', 'r') as f:
             return int(f.read().strip())
     except:
-        return 10  # Начинаем с 10, если файла нет
+        return 20  # Старт с 20, если отсутствует запись
 
-
-# Функция для сохранения счетчика в файл
-def save_counter(counter):
-    with open('email_counter.txt', 'w') as f:
+# Функция сохранения счетчика почты в файл
+def save_email_counter(counter):
+    with open('new_email_count.txt', 'w') as f:
         f.write(str(counter))
 
-
-# Загружаем счетчик
-email_counter = load_counter()
+#Глобальные переменные
 password = "a270820011430A"
 date_birth = "27082001"
+email_count = email_count_load()
+flag = True
 
+#Функция генерации новой почты и ее счетчика
+def email_generate():
+    global email_count
+    email_count = email_count + 1
+    save_email_counter(email_count)
+    return f"zilotin164+{email_count}@gmail.com"
 
-# Функция генерации новой почты
-def generate_email():
-    global email_counter
-    email_counter += 1
-    save_counter(email_counter)  # Сохраняем после каждого увеличения
-    return f"zilotin164+{email_counter}@gmail.com"
-
-
-def main_logic():
+"""Функция регистрации нового пользователя"""
+def registration():
     # Настройки Chrome
     options = Options()
     options.add_argument("--start-maximized")
@@ -48,10 +47,8 @@ def main_logic():
         options=options
     )
 
-    # Генерируем email
-    email = generate_email()
-    print(f"Регистрируем: {email}")
-
+    #Процесс регистрации
+    email = email_generate()
     base_url = 'https://www.istockphoto.com/ru/'
     driver.get(base_url)
     time.sleep(2)
@@ -84,21 +81,20 @@ def main_logic():
 
     # Закрываем браузер после регистрации
     driver.quit()
-    return True
 
 
-# Основной цикл программы
-print(f"Текущий счетчик email: {email_counter}")
+def main_logic():
+    global flag
+    while flag:
+        respons = input("Вы хотите зарегистрировать нового пользователя? Введите Да/Нет ")
+        if respons.lower() in ["да", "yes", "д", "y"]:
+            registration()
+        elif respons.lower() in ["нет", "no", "н", "n"]:
+            flag = False
+            print("Спасибо,что воспользовались нашим сервисом, надеюсь вы довольны результатом")
+        else:
+            print("Уважаемый пользователь, прочтите инструкцию к ответу, вы ввели некорректное значение")
 
-while True:
-    flag = input("Вы хотите зарегистрировать нового пользователя? Да/Нет: ")
+main_logic()
 
-    if flag.lower() in ['да', 'д', 'yes', 'y']:
-        main_logic()  # Запускаем процесс регистрации (создает и закрывает браузер)
-        print(f"Текущий счетчик email: {email_counter}")
-    elif flag.lower() in ['нет', 'н', 'no', 'n']:
-        print(f"Программа завершена.")
-        print(f"Последний использованный email: zilotin164+{email_counter}@gmail.com")
-        break
-    else:
-        print("Пожалуйста, введите 'Да' или 'Нет'")
+
