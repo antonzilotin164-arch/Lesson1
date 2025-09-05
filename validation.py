@@ -1,8 +1,7 @@
-"""Функция валидации"""
-from fileOperations import load_existing_emails
+from fileOperations import load_all_emails
 
 def validate_email(email):
-    existing_emails = load_existing_emails()
+    existing_emails = load_all_emails()
     if email in existing_emails:
         print("Данный пользователь уже зарегистрирован")
         return False

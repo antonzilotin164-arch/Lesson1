@@ -8,8 +8,10 @@ from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 
-from emailGenerate import email_generate
+from fileOperations import save_email, email_load
+from validation import validate_email
 from globalVariables import password
+
 
 def registration():
     # Настройки Chrome
@@ -25,7 +27,7 @@ def registration():
     )
 
     # Процесс регистрации
-    email = email_generate()
+    email = email_load()
     if not email:
         print("Ошибка генерации email")
         driver.quit()
@@ -43,9 +45,12 @@ def registration():
     button_create.click()
 
     # Ввод данных пользователя
-    button_email_locator = (By.XPATH, "//input[@id=\"register_email\"]")
-    button_email = WebDriverWait(driver, 10).until(EC.presence_of_element_located(button_email_locator))
-    button_email.send_keys(email)
+    if validate_email(email):
+        button_email_locator = (By.XPATH, "//input[@id=\"register_email\"]")
+        button_email = WebDriverWait(driver, 10).until(EC.presence_of_element_located(button_email_locator))
+        button_email.send_keys(email)
+    else:
+        print("Ошибка валидации")
 
     button_password_locator = (By.XPATH, "//input[@id=\"register_password\"]")
     button_password = WebDriverWait(driver, 10).until(EC.presence_of_element_located(button_password_locator))
@@ -66,9 +71,13 @@ def registration():
             EC.presence_of_element_located(button_accountIcon_locator)
         )
         print("Регистрация успешна!")
+        save_email(email)
         driver.quit()
 
     except TimeoutException:
         print("Сбой регистрации - элемент не найден")
+        driver.quit()
 
     print(f"Пользователь {email} зарегистрирован!")
+
+registration()
