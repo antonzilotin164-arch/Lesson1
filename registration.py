@@ -8,9 +8,10 @@ from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 
-from fileOperations import save_email, email_load
+from fileOperations import save_email, email_factory
 from validation import validate_email
-from globalVariables import password
+from globalVariables import password, base_url
+from authorization import authorization
 
 
 def registration():
@@ -27,13 +28,12 @@ def registration():
     )
 
     # Процесс регистрации
-    email = email_load()
+    email = email_factory()
     if not email:
         print("Ошибка генерации email")
         driver.quit()
-        return
+        return False
 
-    base_url = 'https://www.istockphoto.com/ru/'
     driver.get(base_url)
 
     button_entrance_locator = (By.XPATH, "//a[@data-cy=\"global-nav-sign-in-link\"]")
@@ -51,6 +51,8 @@ def registration():
         button_email.send_keys(email)
     else:
         print("Ошибка валидации")
+        driver.quit()
+        return False
 
     button_password_locator = (By.XPATH, "//input[@id=\"register_password\"]")
     button_password = WebDriverWait(driver, 10).until(EC.presence_of_element_located(button_password_locator))
@@ -64,20 +66,43 @@ def registration():
     button_regist = WebDriverWait(driver, 10).until(EC.presence_of_element_located(button_regist_locator))
     button_regist.click()
 
-    # Проверка на успешную регистрацию пользователя
+    # Проверка на исключение регистрации существующего пользователя
+    try:
+        # Ищем сообщение о существующем пользователе
+        error_locator = (By.XPATH, "//*[contains(text(), 'адрес электронной почты уже существует')]")
+        error_message = WebDriverWait(driver, 5).until(
+            EC.visibility_of_element_located(error_locator)
+        )
+
+        print("Пользователь уже существует!")
+        driver.quit()
+
+        # Пытаемся авторизоваться
+        if authorization(email, password):
+            save_email(email)
+            return True
+        else:
+            print("Ошибка авторизации существующего пользователя")
+            return False
+
+    except TimeoutException:
+        print("Сообщения о существующем пользователе нет - продолжаем регистрацию")
+
+    # Проверка на успешную регистрацию нового пользователя?
     button_accountIcon_locator = (By.XPATH, "//button[@data-testid=\"AccountIcon\"]")
     try:
-        button_accountIcon = WebDriverWait(driver, 10).until(
-            EC.presence_of_element_located(button_accountIcon_locator)
+        button_accountIcon = WebDriverWait(driver, 15).until(
+            EC.visibility_of_element_located(button_accountIcon_locator)
         )
         print("Регистрация успешна!")
         save_email(email)
         driver.quit()
+        print(f"Пользователь {email} зарегистрирован!")
+        return True
 
     except TimeoutException:
         print("Сбой регистрации - элемент не найден")
         driver.quit()
-
-    print(f"Пользователь {email} зарегистрирован!")
+        return False
 
 registration()
